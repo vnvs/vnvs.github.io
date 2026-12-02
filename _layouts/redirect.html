@@ -8,9 +8,39 @@
   {% if target %}
     <title>Redirecting to {{ target.label | escape }}</title>
     <link rel="canonical" href="{{ target.url | escape }}">
-    <meta http-equiv="refresh" content="0; url={{ target.url | escape }}">
+    {% if jekyll.environment == "production" and site.google_analytics %}
+      <noscript><meta http-equiv="refresh" content="0; url={{ target.url | escape }}"></noscript>
+      <!-- Google tag (gtag.js) -->
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        var redirected = false;
+        function redirectToTarget() {
+          if (redirected) return;
+          redirected = true;
+          window.location.replace({{ target.url | jsonify | replace: '</', '<\/' }});
+        }
+        setTimeout(redirectToTarget, 1000);
+        gtag('js', new Date());
+        gtag('config', {{ site.google_analytics | jsonify }}, {
+          transport_type: 'beacon'
+        });
+        gtag('event', 'redirect', {
+          link_key: {{ target.key | jsonify | replace: '</', '<\/' }},
+          link_label: {{ target.label | jsonify | replace: '</', '<\/' }},
+          link_url: {{ target.url | jsonify | replace: '</', '<\/' }},
+          transport_type: 'beacon',
+          event_callback: redirectToTarget,
+          event_timeout: 1000
+        });
+      </script>
+      <script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics | uri_escape }}" onerror="redirectToTarget()"></script>
+    {% else %}
+      <meta http-equiv="refresh" content="0; url={{ target.url | escape }}">
+    {% endif %}
   {% else %}
     <title>Link not found</title>
+    {% include google-analytics.html %}
   {% endif %}
 </head>
 <body>
